@@ -1,10 +1,4 @@
-"""Descoberta passiva de superfície de ataque via Certificate Transparency Logs (crt.sh).
-
-Mapeia subdomínios reais de um domínio raiz sem varredura ativa invasiva,
-prioriza ativos operacionais críticos (`api.`, `vpn.`, `mail.`, `portal.`, `app.`,
-`auth.`, `hml.`, `legado.`, `webmail.`), valida resolução DNS em paralelo e oferece
-fallback resiliente caso o `crt.sh` esteja lento ou indisponível.
-"""
+"""Descoberta passiva de subdomínios via Certificate Transparency (crt.sh) com validação DNS."""
 
 from __future__ import annotations
 
@@ -195,7 +189,6 @@ def discover_subdomains(
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError, json.JSONDecodeError, ValueError):
         candidates = []
 
-    # Fallback silencioso quando crt.sh falhar (HTTP 429/503/Timeout) ou não retornar subdomínios
     if not candidates:
         candidates = [f"{prefix}{clean_root}" for prefix in FALLBACK_PREFIXES]
 

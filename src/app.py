@@ -1,9 +1,4 @@
-"""Quantum Radar v2.0 — Dashboard Executivo Ultra-Minimalista de Prontidão PQC.
-
-Interface limpa de alta densidade informacional em Streamlit + Plotly para auditoria
-de handshakes TLS, descoberta passiva de superfície via Certificate Transparency (crt.sh)
-e análise estatística da "Ilusão de Borda" (Borda CDN vs. Subdomínios Expostos).
-"""
+"""Interface Streamlit/Plotly para auditoria TLS PQC e comparação de superfície (crt.sh)."""
 
 from __future__ import annotations
 
@@ -667,7 +662,7 @@ def main() -> None:
     )
     inject_executive_theme()
 
-    # Inicialização de estado da sessão
+    # Inicialização de estado
     if "audit_df" not in st.session_state:
         st.session_state["audit_df"] = None
     if "audit_mode_label" not in st.session_state:
@@ -678,29 +673,24 @@ def main() -> None:
         initial_targets = load_targets(TARGETS_FILE) if TARGETS_FILE.exists() else []
         st.session_state["targets_text"] = "\n".join(initial_targets)
 
-    # ------------------------------------------------------------------
-    # BARRA LATERAL EXECUTIVA
-    # ------------------------------------------------------------------
     with st.sidebar:
-        st.markdown("### 🛰️ Quantum Radar")
+        st.markdown("### Quantum Radar")
         st.caption("v2.0 · Auditoria TLS PQC & Superfície Passiva")
         st.divider()
 
-        # 1. MODO AUDITORIA DE SUPERFÍCIE (crt.sh)
         st.markdown("##### Auditoria de Superfície (`crt.sh`)")
         surface_root_input = st.text_input(
             "Auditar Superfície Completa de um Domínio",
             placeholder="Ex.: usp.br, caixa.gov.br, btgpactual.com",
         )
         run_surface_audit = st.button(
-            "🔍 Mapear Subdomínios & Auditar",
+            "Mapear Subdomínios & Auditar",
             type="primary",
             width="stretch",
         )
 
         st.divider()
 
-        # 2. MODO LISTA EM LOTE (targets.txt + adição rápida)
         st.markdown("##### Auditoria em Lote")
         with st.form("quick_add_domain", clear_on_submit=True):
             new_domain_input = st.text_input(

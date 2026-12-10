@@ -1,10 +1,4 @@
-"""Motor de risco pós-quântico (NIST PQC) e análise estatística do Quantum Radar.
-
-Avalia vulnerabilidade ao Algoritmo de Shor e exposição ao cenário
-"Harvest Now, Decrypt Later" (HNDL), classifica cada domínio de 0 a 100,
-calcula estatísticas agregadas (pandas/numpy) e recomenda equivalentes NIST
-(FIPS 203 ML-KEM, FIPS 204 ML-DSA e FIPS 205 SLH-DSA).
-"""
+"""Motor de risco pós-quântico (NIST FIPS 203/204/205) e agregação estatística."""
 
 from __future__ import annotations
 
@@ -421,17 +415,14 @@ def compute_summary_metrics(df: pd.DataFrame) -> Dict[str, Any]:
     mean_ms = round(float(np.mean(latencies)), 2) if len(latencies) else 0.0
     median_ms = round(float(np.median(latencies)), 2) if len(latencies) else 0.0
 
-    # Distribuição percentual por tipo de chave pública
     key_counts = ok_df["public_key_type"].fillna("Unknown").value_counts(normalize=True) * 100.0
     public_key_distribution_pct = {
         str(k): round(float(v), 2) for k, v in key_counts.items()
     }
 
-    # Distribuição de níveis de risco
     level_counts = df["risk_level"].fillna("Erro").value_counts()
     risk_level_distribution = {str(k): int(v) for k, v in level_counts.items()}
 
-    # Comparação estatística de latência por perfil criptográfico
     ok_df["crypto_profile"] = np.where(
         ok_df["pqc_ready"],
         "Híbrido PQC (" + ok_df["public_key_type"].fillna("Cert") + ")",

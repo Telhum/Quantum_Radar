@@ -1,17 +1,9 @@
-"""Coletor TLS concorrente para auditoria passiva de prontidão pós-quântica (PQC).
+"""Coletor TLS concorrente na porta 443 com sondagem RFC 8446 de KeyShare (PQC/clássico).
 
-Executa handshakes TLS padrão na porta 443, mede a latência exata em milissegundos,
-inspeciona o grupo de troca de chaves negociado via sondagem passiva RFC 8446
-(extensão TLS 1.3 `key_share` em ServerHello/HelloRetryRequest) e extrai metadados
-do certificado X.509 com a biblioteca `cryptography`.
-
-Importante (Prevenção de Falsos Positivos):
-- O módulo `ssl` padrão do Python não expõe diretamente o grupo KeyShare negociado.
-- Por isso, o scanner realiza uma sondagem binária RFC 8446 para ler o código IANA
-  real de 2 bytes retornado pelo servidor (ex.: `0x11EC` = `X25519MLKEM768`,
-  `0x11EB` = `SecP256r1MLKEM768`, `0x001D` = `X25519`, `0x0017` = `P-256`).
-- Quando o grupo não é retornado pela sondagem (ou em conexões TLS 1.2), o campo
-  é explicitamente marcado como clássico/não exposto — nunca assumindo PQC por padrão.
+Como o módulo `ssl` da stdlib não expõe o grupo `key_share` negociado no TLS 1.3,
+o coletor executa uma sondagem binária de ClientHello/HelloRetryRequest para ler o
+código IANA de 2 bytes da extensão `0x0033`. Quando o grupo não é exposto, retorna
+explicitamente `Clássico / Não exposto pelo cliente TLS` para evitar falso positivo.
 """
 
 from __future__ import annotations
@@ -127,28 +119,28 @@ def _build_tls13_client_hello(
 
     extensions = bytearray()
 
-    # 1. SNI (Server Name Indication - 0x0000)
+    # SNI (0x0000)
     host_bytes = domain.encode("idna")
     sni_entry = b"\x00" + struct.pack("!H", len(host_bytes)) + host_bytes
     sni_list = struct.pack("!H", len(sni_entry)) + sni_entry
     extensions += struct.pack("!HH", 0x0000, len(sni_list)) + sni_list
 
-    # 2. Supported Versions (0x002b): TLS 1.3 (0x0304) e TLS 1.2 (0x0303)
+    # supported_versions (0x002b): TLS 1.3 (0x0304) e TLS 1.2 (0x0303)
     versions_data = b"\x04\x03\x04\x03\x03"
     extensions += struct.pack("!HH", 0x002B, len(versions_data)) + versions_data
 
-    # 3. Supported Groups (0x000a)
+    # supported_groups (0x000a)
     groups_payload = b"".join(struct.pack("!H", g) for g in groups)
     groups_ext = struct.pack("!H", len(groups_payload)) + groups_payload
     extensions += struct.pack("!HH", 0x000A, len(groups_ext)) + groups_ext
 
-    # 4. Signature Algorithms (0x000d)
+    # signature_algorithms (0x000d)
     sig_algs = [0x0403, 0x0503, 0x0804, 0x0805, 0x0806, 0x0807, 0x0401, 0x0501]
     sig_payload = b"".join(struct.pack("!H", s) for s in sig_algs)
     sig_ext = struct.pack("!H", len(sig_payload)) + sig_payload
     extensions += struct.pack("!HH", 0x000D, len(sig_ext)) + sig_ext
 
-    # 5. Key Share (0x0033)
+    # key_share (0x0033): lista vazia induz HelloRetryRequest com o grupo preferido pelo servidor
     if include_x25519_key_share:
         pub_bytes = X25519PrivateKey.generate().public_key().public_bytes(
             Encoding.Raw, PublicFormat.Raw
@@ -159,7 +151,7 @@ def _build_tls13_client_hello(
         ks_ext = struct.pack("!H", 0)
     extensions += struct.pack("!HH", 0x0033, len(ks_ext)) + ks_ext
 
-    # 6. PSK Key Exchange Modes (0x002d)
+    # psk_key_exchange_modes (0x002d)
     extensions += struct.pack("!HH", 0x002D, 2) + b"\x01\x01"
 
     body = bytearray()
